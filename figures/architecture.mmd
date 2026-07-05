@@ -1,0 +1,12 @@
+flowchart LR
+    A[Client - Người gửi] --> B[Chọn file báo cáo CSV/PDF/XLSX]
+    B --> C[Nén ZIP Deflate]
+    C --> D[Mã hóa AES-256-GCM]
+    D --> E[Gói tin SCFR + Metadata]
+    E --> F[Truyền TCP]
+    F --> G[Server - Người nhận]
+    G --> H[Kiểm tra replay package_id]
+    H --> I[Giải mã AES-GCM]
+    I --> J[Giải nén ZIP]
+    J --> K[So sánh SHA-256]
+    K --> L[Lưu file hợp lệ]

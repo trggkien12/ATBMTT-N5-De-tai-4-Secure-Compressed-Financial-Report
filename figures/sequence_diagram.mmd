@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant Sender as Client/Người gửi
+    participant Crypto as SecureReport Crypto
+    participant Server as Server/Người nhận
+    participant Log as Audit Log
+
+    Sender->>Crypto: Chọn file báo cáo
+    Crypto->>Crypto: Tính SHA-256 file gốc
+    Crypto->>Crypto: Nén ZIP Deflate
+    Crypto->>Crypto: Tạo metadata + nonce + session_id
+    Crypto->>Crypto: Mã hóa AES-256-GCM với metadata là AAD
+    Crypto->>Log: Ghi CREATE package_id
+    Sender->>Server: Gửi gói tin SCFR qua TCP
+    Server->>Log: Ghi RECEIVE package_id
+    Server->>Server: Kiểm tra package_id chống replay
+    Server->>Crypto: Giải mã AES-GCM
+    Crypto-->>Server: ZIP bytes hoặc lỗi toàn vẹn
+    Server->>Server: Giải nén ZIP + kiểm tra CRC
+    Server->>Server: So sánh SHA-256 sau giải nén
+    Server->>Log: RECEIVE_OK hoặc REJECT

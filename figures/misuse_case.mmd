@@ -1,0 +1,12 @@
+flowchart LR
+    Attacker[Tác nhân tấn công] --> T1[Sửa ciphertext]
+    Attacker --> T2[Gửi lại gói tin cũ]
+    Attacker --> T3[Dùng sai khóa]
+    Attacker --> T4[Sửa file ZIP sau giải mã]
+    Attacker --> T5[Giả người nhận]
+
+    T1 --> D1[AES-GCM phát hiện InvalidTag]
+    T2 --> D2[ReplayCache phát hiện package_id trùng]
+    T3 --> D3[Không giải mã được]
+    T4 --> D4[SHA-256/CRC phát hiện ZIP lỗi]
+    T5 --> D5[Kiểm tra receiver_id]

@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Secure Compressed Financial Report - Web UI</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='web_style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">FIT4012 - Đề tài 4</p>
+      <h1>Secure Compressed Financial Report</h1>
+      <p class="subtitle">Giao diện demo: nén dữ liệu, mã hóa AES-GCM, giải mã, giải nén, kiểm tra hash và test bảo mật.</p>
+    </div>
+    <div class="key-card">
+      <span class="badge {{ 'ok' if key_exists else 'bad' }}">{{ 'Đã có khóa AES' if key_exists else 'Chưa có khóa' }}</span>
+      <small>{{ key_path }}</small>
+      <form method="post" action="{{ url_for('keygen') }}">
+        <button class="btn secondary" type="submit">Tạo lại khóa demo</button>
+      </form>
+    </div>
+  </header>
+
+  <main class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert {{ category }}">{{ message }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    {% if result %}
+      <section class="result {{ result.status }}">
+        <h2>{{ result.title }}</h2>
+        <p>{{ result.detail }}</p>
+        {% if result.meta %}
+          <div class="meta-grid">
+            <div><b>File gốc</b><span>{{ result.meta.original_filename }}</span></div>
+            <div><b>Package ID</b><span>{{ result.meta.package_id }}</span></div>
+            <div><b>Sender</b><span>{{ result.meta.sender_id }}</span></div>
+            <div><b>Receiver</b><span>{{ result.meta.receiver_id }}</span></div>
+            <div><b>Original size</b><span>{{ result.meta.original_size }} bytes</span></div>
+            <div><b>Compressed size</b><span>{{ result.meta.compressed_size }} bytes</span></div>
+            <div><b>Compression ratio</b><span>{{ result.meta.compression_ratio }}</span></div>
+            <div><b>AES-GCM</b><span>{{ result.meta.encryption_time_ms }} ms</span></div>
+          </div>
+        {% endif %}
+      </section>
+    {% endif %}
+
+    <section class="grid two">
+      <article class="card">
+        <h2>1. Upload báo cáo để nén + mã hóa</h2>
+        <p>Chọn file CSV/TXT/PDF mẫu. Hệ thống sẽ tạo gói tin <code>.scfr</code> và metadata.</p>
+        <form method="post" action="{{ url_for('encrypt_file') }}" enctype="multipart/form-data" class="form">
+          <label>File báo cáo</label>
+          <input type="file" name="report_file" required>
+          <div class="row">
+            <div>
+              <label>Sender ID</label>
+              <input type="text" name="sender_id" value="sender_demo">
+            </div>
+            <div>
+              <label>Receiver ID</label>
+              <input type="text" name="receiver_id" value="receiver_demo">
+            </div>
+          </div>
+          <button class="btn" type="submit">Nén & mã hóa</button>
+        </form>
+      </article>
+
+      <article class="card">
+        <h2>2. Upload gói .scfr để giải mã</h2>
+        <p>Dùng gói tin vừa tạo để kiểm tra quá trình giải mã, giải nén và so sánh SHA-256.</p>
+        <form method="post" action="{{ url_for('decrypt_file') }}" enctype="multipart/form-data" class="form">
+          <label>File package .scfr</label>
+          <input type="file" name="package_file" required>
+          <label>Expected receiver ID</label>
+          <input type="text" name="expected_receiver_id" value="receiver_demo">
+          <label class="check"><input type="checkbox" name="allow_replay"> Cho phép mở lại gói cũ khi demo thủ công</label>
+          <button class="btn" type="submit">Giải mã & kiểm tra</button>
+        </form>
+      </article>
+    </section>
+
+    <section class="card highlight-card">
+      <h2>3. Test bảo mật tự chọn file</h2>
+      <p>Phần này đúng với cách demo thực tế hơn: bạn tự chọn file báo cáo, chọn loại kiểm thử, rồi hệ thống tự tạo gói tin và kiểm tra kết quả.</p>
+      <form method="post" action="{{ url_for('custom_test') }}" enctype="multipart/form-data" class="form">
+        <label>File báo cáo muốn test</label>
+        <input type="file" name="custom_report_file" required>
+
+        <label>Chọn loại test</label>
+        <select name="custom_case" required>
+          <option value="valid">1. File hợp lệ: nén → mã hóa → giải mã → giải nén → so sánh hash</option>
+          <option value="tamper">2. Sửa ciphertext: giả lập kẻ xấu sửa gói .scfr</option>
+          <option value="corrupt_zip">3. Sửa file nén: giả lập ZIP bị lỗi sau khi giải mã</option>
+          <option value="replay">4. Replay: gửi lại đúng gói tin cũ lần thứ 2</option>
+          <option value="wrong_receiver">5. Sai người nhận: người khác cố mở gói tin</option>
+        </select>
+
+        <div class="row three">
+          <div>
+            <label>Sender ID</label>
+            <input type="text" name="custom_sender_id" value="sender_demo">
+          </div>
+          <div>
+            <label>Receiver ID đúng</label>
+            <input type="text" name="custom_receiver_id" value="receiver_demo">
+          </div>
+          <div>
+            <label>Receiver dùng để mở</label>
+            <input type="text" name="custom_expected_receiver_id" value="receiver_demo">
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label>Người nhận sai để test</label>
+            <input type="text" name="custom_wrong_receiver_id" value="attacker_user">
+          </div>
+          <div class="check-wrap">
+            <label class="check"><input type="checkbox" name="custom_allow_replay"> Cho phép mở lại gói cũ khi cần demo thủ công</label>
+          </div>
+        </div>
+
+        <button class="btn" type="submit">Chạy test với file tôi chọn</button>
+      </form>
+      <div class="hint-box">
+        <b>Cách dùng nhanh:</b> chọn <code>sample_data/report_small.csv</code> hoặc file CSV/TXT/PDF của bạn → chọn loại test → bấm chạy. Kết quả hiện ở khung thông báo phía trên. File gói tin tạo ra nằm trong <code>outgoing/web</code>, file giải mã nằm trong <code>received/web/custom_tests</code>.
+      </div>
+    </section>
+
+    <section class="card muted-card">
+      <h2>4. Test nhanh bằng dữ liệu mẫu</h2>
+      <p>Các nút này vẫn được giữ lại để demo nhanh. Nếu muốn tự chọn file, dùng phần số 3 ở trên.</p>
+      <div class="test-buttons">
+        <form method="post" action="{{ url_for('quick_test', case='valid') }}"><button class="btn small" type="submit">Test hợp lệ mẫu</button></form>
+        <form method="post" action="{{ url_for('quick_test', case='tamper') }}"><button class="btn small danger" type="submit">Sửa ciphertext mẫu</button></form>
+        <form method="post" action="{{ url_for('quick_test', case='corrupt_zip') }}"><button class="btn small danger" type="submit">Sửa file nén mẫu</button></form>
+        <form method="post" action="{{ url_for('quick_test', case='replay') }}"><button class="btn small warn" type="submit">Replay mẫu</button></form>
+        <form method="post" action="{{ url_for('quick_test', case='wrong_receiver') }}"><button class="btn small warn" type="submit">Sai người nhận mẫu</button></form>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>5. Gói tin đã tạo gần đây</h2>
+      {% if recent %}
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>File</th><th>Package ID</th><th>Receiver</th><th>Size gốc</th><th>Size nén</th><th>Ratio</th><th>File tải</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in recent %}
+              <tr>
+                <td>{{ item.filename }}</td>
+                <td><code>{{ item.package_id }}</code></td>
+                <td>{{ item.receiver_id }}</td>
+                <td>{{ item.original_size }}</td>
+                <td>{{ item.compressed_size }}</td>
+                <td>{{ item.compression_ratio }}</td>
+                <td>
+                  {% if item.package_file %}<a href="{{ url_for('download_file', kind='outgoing', filename=item.package_file) }}">.scfr</a>{% endif %}
+                  <a href="{{ url_for('download_file', kind='outgoing', filename=item.metadata_file) }}">metadata</a>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p>Chưa có gói tin nào. Hãy upload báo cáo ở bước 1.</p>
+      {% endif %}
+    </section>
+
+    <section class="note">
+      <h2>Luồng xử lý demo</h2>
+      <p><b>File gốc</b> -> SHA-256 -> ZIP Deflate -> metadata -> AES-256-GCM -> gói .scfr -> giải mã -> giải nén -> so sánh hash.</p>
+    </section>
+  </main>
+</body>
+</html>

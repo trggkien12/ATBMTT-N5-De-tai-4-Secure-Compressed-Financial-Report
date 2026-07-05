@@ -1,0 +1,37 @@
+﻿# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Virtual environment
+.venv/
+venv/
+env/
+
+# Secret keys - KHONG UP LEN GITHUB
+keys/
+*.key
+*.pem
+*.p12
+*.pfx
+
+# Runtime/generated files
+logs/
+outgoing/
+received/
+data/
+web_uploads/
+instance/
+
+# Environment files
+.env
+.env.*
+config.local.*
+secrets.*
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

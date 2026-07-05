@@ -1,0 +1,17 @@
+flowchart TD
+    Start([Bắt đầu]) --> Select[Người gửi chọn file báo cáo]
+    Select --> Hash[Tính SHA-256 file gốc]
+    Hash --> Compress[Nén ZIP]
+    Compress --> Meta[Tạo metadata]
+    Meta --> Enc[Mã hóa AES-256-GCM]
+    Enc --> Send[Gửi gói tin]
+    Send --> Replay{package_id đã nhận chưa?}
+    Replay -- Có --> RejectReplay[Từ chối replay]
+    Replay -- Chưa --> Dec{Giải mã hợp lệ?}
+    Dec -- Không --> RejectTamper[Từ chối do sai tag/toàn vẹn]
+    Dec -- Có --> Unzip{Giải nén hợp lệ?}
+    Unzip -- Không --> RejectZip[Từ chối ZIP lỗi]
+    Unzip -- Có --> Verify{Hash sau giải nén giống gốc?}
+    Verify -- Không --> RejectHash[Từ chối hash mismatch]
+    Verify -- Có --> Save[Lưu file báo cáo hợp lệ]
+    Save --> End([Kết thúc])

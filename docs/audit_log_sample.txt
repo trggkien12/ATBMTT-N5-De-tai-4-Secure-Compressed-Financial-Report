@@ -1,0 +1,6 @@
+2026-07-05 10:00:00 | INFO | CREATE package_id=demo-001 sender=sender_demo receiver=receiver_demo original_size=6971 compressed_size=1315 algorithm=AES-256-GCM
+2026-07-05 10:00:02 | INFO | RECEIVE_OK package_id=demo-001 output=received/report_small.csv hash=8387ce2042b4df8a444079b89489711a60189c3f7ee33c73ee74fb7092d8b1ea
+2026-07-05 10:01:00 | WARNING | REPLAY package_id=demo-001
+2026-07-05 10:02:00 | WARNING | UNAUTHORIZED package_id=demo-002 expected_receiver=receiver_demo actual_receiver=attacker
+
+Ghi chú: log mẫu không chứa khóa AES, mật khẩu hoặc nội dung báo cáo dạng rõ.
